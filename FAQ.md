@@ -22,6 +22,6 @@ No, the data just is just moved to another place. This means that the original d
 
 3) Some OWs didn't have walking sprites (like players mom or Gym leaders in Fire Red) but had 9 frames. Thats because frames 3-8 were the same as 0-2. But, the problem with that is that those OWs had frames data only for the first 3 frames. This means that you cant actually insert 9 frames but 3, since the walking frames were the same with the first three. To deal with this when OWM repoints the original table it adds the data of those frames in those OWs so you can normally insert as many frames as it actually has.
 
-### Why my vanilla ROM isn't loading with OWM?
+### Why isn't my vanilla ROM loading with OWM?
 If noticed this happening with Ruby and Fire Red because they have two versions. Fire Red has Squirrels and 1.1 and Ruby its own (for some reason). The issue with that is that animation pointers are pointing to different addresses between the two ROMs. When I was making OWM I was mainly using Squirrels and the offsets I put for Fire Red were for this one. But you can open your ROM with 'Open and Analyze' and it will both find the offsets and create the templates for your ROM.
 
