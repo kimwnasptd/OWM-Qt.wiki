@@ -4,7 +4,7 @@ In this section I'll try to explain the logic and decisions I took while develop
 
 Before continuing I'll write down some of the slang I'll be using so that everyone will be in the same page:
 
-| Table Name | Table Level | Contains | Entry Bytes |
+| Table Name | Level | Contains | Entry Bytes |
 | --- | --- | --- | --- |
 | OW Tables Pointers Table | Table 0 | Pointers to OW Tables              | 4  bytes |
 | OW Data Pointers Table   | Table 1 | Pointers to OW Data                | 4  bytes |
@@ -53,6 +53,40 @@ These are the structures the ROM uses for the OWs. This is most of the theory (I
 
 # The Problems
 
-First off I'd like to give a list of the issues that exists with editing OWs by hand in a vanilla ROM.
+Now that everyone has a good understanding of the ROM's structures lets write down the problems we have when editing an OW.
 
-1. An OW Table can have up to 
+1. An OW Table can have up to 256 OWs. But in vanilla ROMs right after the pointers for the games original OWs there is other data. This means that we can't add more OWs to fill the slots in the first OW Table for these ROMs.
+
+2. We can't know a priory how many frames an OW has. We have for each OW a pointer to the first Image and we know how big the image is, just that. Other editors like NSE and OWE Rebirth have hard-coded the number of frames for each OW. This is clearly not the way to go about this.
+
+3. We have to remember the animation pointer for every different ROM. Also there is a different animation pointer for every different size of frame. This means that the hero OW has a different animation pointer from the hero riding his bike. And of course these pointers are different in a ROM with different language.
+
+3. We need to know for each ROM where is the OW Tables so we can edit that data.
+
+3. <s>It is a very repetitive and boring task to do by hand. In order to just delete an OW we must clear all the images, the frames pointers, the ow data and the ow pointer.</s>
+
+These are the main issues that we need to deal with.
+
+# Brainstorm Possible Solutions
+
+### 1. Number of OWs in vanilla ROMs
+Only one way. Repoint the OW Table. Although this creates another question. How do we know when to repoint the table?
+
+### 2. Number of OW Frames
+The best I could think of was to write a special word at the end of the image data of an OW (this requires that the images' data is serialized and all in one block). Now we know where the image data starts (Frames Pointer), where it ends (count until the special word) and also how big one image is (from the Size in Frames Pointer). So the number of images for each OW is given from: `( end_address - start_addr ) / image_size`
+
+### 3. Animation and other Pointers
+The first thought that comes in mind is: lets have a <i>database</i> that remembers this kind of information for each ROM. This is a very clean solution and in order to implement one we will need two things.
+
+1. A way(function) to distinguish between different ROMs, our key. Different ROMs for Fire Red's case are the Squirrels version, the 1.1 and of course all the multilingual iterations of the previous.
+
+2. A way(function) to add information about new ROMs to this database.
+
+One thing that we could sure use for generating a key for each ROM is the four bytes at 0xAC (BPRE, BPRS, BPEE...). The only issue with this is Squirrels and 1.1 for example both have BPRE.
+
+### 4. OW Table Address
+One way we could solve this is with our database idea. For every key(ROM) we will write down the address of the OW Tables Pointers Table (Table 0).
+
+### Summing it up towards an Implementation
+
+This time I'll start dealing with the issues in a reversed order. 
