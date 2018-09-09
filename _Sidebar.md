@@ -1,3 +1,5 @@
+[Home](https://github.com/kimwnasptd/OWM-Qt/wiki)
+[FAQ](https://github.com/kimwnasptd/OWM-Qt/wiki/FAQ)
 
 [Inner Workings](https://github.com/kimwnasptd/OWM-Qt/wiki/Inner-Workings)
 * [Structures and Slang](https://github.com/kimwnasptd/OWM-Qt/wiki/Inner-Workings#structures-and-slang)
