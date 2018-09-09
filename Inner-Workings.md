@@ -109,3 +109,59 @@ We need to talk also about our repointing strategies. And talking about them wil
 I'd like to make a small parentheses here. Since we will repoint all the tables we will need to make sure that other apps won't interfere with the space that is <i>assigned</i> for them. To do that for each table I've padded the extra space with some special bytes. For Table 1 I put byte `0x11`, Table 2: `0x22`, Table 3: `0x33`. This way other tools won't be able to touch that space. OWM can can handle those bytes.
 
 And now comes another issue about repointing. Since we will repoint the `Frames Pointers` for each OW this means that we need to know how many frames each OW has(we might want to delete that one or change the number of the frames it has). So are we back from where we started? Not exactly. By making only one assumption that all `Frame Pointers` that exist in the ROM are valid(meaning they are pointing to a frame that corresponds to an OW) we can dynamically calculate the number of frames for each OW. Also, we need to know the address of the `OW Data Table`(Table 2) as well as `Frames Pointers`(Table 3) but this is already done from previously. Firstly we go to the first Frame Pointer from the first OW Data Pointer (this is always true if the ROM's OWs aren't touched). From there we move one Frame Pointer at a time (8 bytes). In each step we check if an `OW Data Pointer` points to that `Frame Pointer`. If not then this frame is also for the current OW. If it does point to it, then it is the first frame of the next OW and the process continues. Although we need to be cautious as for the final frame of the last OW no OW Data Pointer will point to it but we have to stop. But this is easily dealt with since after the `Frames Pointers` in a clean ROM the data is not a `Frame Pointer`(well duh :P). 
+
+This approach can calculate correctly the frames for all the OWs in a vanilla ROM, but struggles a little bit with custom ROM Hacks. Sometime it calculated up to 67 frames for an OW in Adventures Red. But this is kind of expected since the poor soul editing these would have to write down the places of the frames pointers and change them manually if any repoint would happen. This can very easily resort to hanging frames pointers. To improve the situation for these ROMs we will need to use another bit ;) of info from the `Frames Pointers`. The size. In the previous algorithm while iterating the `Frames Pointer` now we will also check the size in the current pointer. If it is different than the size of the previous one, then that frame doesn't belong to the one we are counting for. This might not seem like too big of a deal but the 67 frames from before were reduced to 18. Again we are not 100% sure that we have the correct number of frames, but we sure won't have less than intended and maybe a couple more. So now we can calculate the number of frames with very respectable accuracy even on ROM Hacks!  
+
+Up to now, we have the addresses of the frames for each OW and how many frames it has. Right now we can just copy the `OW Data` for each OW, repoint our frames(add the special word at the end for counting the frames), create the `Frames Pointers` and just change the value of <i>Sprite-Pointer Pointer</i> or Frames Pointer Pointer to the newly created ones in the `OW Data` of each OW. And this is exactly how OWM repoints a table. This way the `OW Data` for each OW remains intact and nothing breaks. Although, how do we know <i>when</i> to repoint a table? For this I decided that whenever OWM repoints a table it will add three pointers at the end of the `OW Data Pointers`. The first one is the address of the OW Data Table, the second one for the `Frames Pointers Table` and one for the `Frames Address`. This way, when OWM finds a new table it will go to the end of the `OW Data Pointers` and check if these three pointers exist. If they don't then the table needs to be repointed. Note that since the `OW Data` has a very specific struct it is very easy to check if a pointer points to one. 
+
+This adds another functionality in our repertoire. We can safely repoint a table from any ROM and also check if a table needs to be repointed. With these we can open any ROM and look at its OWs. But we will need to be a little cautious if we want to be also able to edit these OWs. What we have to be cautious about are the special pointers and bytes in the `OW Data` of each OW. We must determine which of those we have to change when we are resizing an OW and what values to use when we insert one. In order to be sure about this I did a surface level research.
+
+# Special Pointers in OW Data
+The results below shouldn't not at all be treated as facts since I didn't look at the routines using these in order to backup this research. I only printed the values of these for all the OWs in Fire Red and Emerald and by comparing them I came to these conclusions:
+
+| Name | bytes from start | Description |
+| ---- | ----- | ----------- |
+| Unknown | 6 | This hase the same value as the size in the Frames Pointer for each OW |
+| ??? | 13 | I couldn't catch any pattern in this one |
+| Pointer1 | 16 | This is completely dependent from the OWs dimensions. All OWs with the same dimensions had the same pointer.|
+| Size-draw Pointer | 20 | Again dependent from the OWs dimensions. All OWs with the same dimensions had the same pointer. |
+| Shift-redraw Pointer | 24 | Just as JPAN said, this is the animation pointer |
+| Pointer2 | 32 | The same for all the OWs |
+
+For the Animation Pointer and the (???) here's a list of what OWs have which values for Fire Red:
+
+### Animation Pointer
+
+|Value | OWs |
+|----- | --- |
+| Running | 0, 7 |
+| Bike |  1,8, 14-64, 65-91, 91-144, 146-151 |
+| Surf | 2, 9 |
+| Fly - VS Seeker 1 | 3, 10 |
+| Fishing | 4, 11 |
+| Fly - VS Seeker 2 | 5, 12 |
+| Bike VS Seeker | 6, 13 |
+| Ground Items | 92-94, 97-107 |
+| Cut | 95 |
+| Rock Smash | 96 |
+| Ho oH | 145 |
+
+### Thirteenth Byte (???)
+
+|Value | OWs |
+|----- | --- |
+| 0x0 | 92 - 108 |
+| 0x2 | 1, 8, 53, 91 |
+| 0x1 | All the others |
+
+From the above Pointer1 and Size-draw Pointer are specific for each Dimension Type, Pointer2 is always the same, we have no idea about the thirteenth byte (???) and Animation Pointer changes depending from the OW. Taking these under consideration I created a `Template` for each Dimension Type([16x16], [16x32]...) since they are not more than 8 which is the `OW Data` of the first OW I found with that Dimension. So Template1 is the OW Data of OW 1, Template2 from OW 2 etc. So when we create a new OW based on its dimensions we just use the corresponding template. 
+
+BUT when resizing an OW we preserve the thirteenth byte (???) and the Animation Pointer. This means that if you want to resize your Hero's bike sprite with more frames for some reason, it will still use the correct animation function. 
+
+Since OWM is designed to work with any kind of ROM I can't hardcode for each ROM which OW has what Animation Pointer, as I can't be sure that this will be accurate with any ROM. That's why I haven't added an option to edit this address. But if you want OWM shows you the `OW Data Address` for any OW so just change any value you want by hand. It will also preserve this value when you resize your OW.
+
+# Sum Up
+
+At this point OWM can find the `Table 0` for <i>any</i> ROM, from there it can determine if a Table needs to be repointed and repoint it safely and also edit the OWs. I haven't touched the palettes at all, since we do the exact same procedure as with OWs. We find the pointers that point to the Palette Table and if the Table can be repointed (has no room for more palettes) then it repoints it. By implementing these our editor can open, view and edit the OWs of any ROM. There is one last section I'd like to write about OWM but also for anyone who would like to use a tool that doesn't work with an `INI` file.
+
+# Performance 
