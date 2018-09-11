@@ -164,9 +164,19 @@ BUT when resizing an OW we preserve the thirteenth byte (???) and the Animation 
 
 Since OWM is designed to work with any kind of ROM I can't hardcode for each ROM which OW has what Animation Pointer, as I can't be sure that this will be accurate with any ROM. That's why I haven't added an option to edit this address. But if you want OWM shows you the `OW Data Address` for any OW so just change any value you want by hand. It will also preserve this value when you resize your OW.
 
-# Sum Up
+# Palette Table
+OWM also handles the palettes so lets spend some time here. The `Palette Table` is a really simple struct. It has pointers of the form PP PP PP PP DD DD 00 00, where PP is the Pointer, DD = palette Id, 00 = padding. To find it we search for pointers of that form. At the end of the table there is 0x0 0x0 0x0 0x0 0xFF 0xFF 0x0 0x0. So trying to either find the previous bytes or checking when we don't have a pointer every 8 bytes in the table will give us the number of palettes. Now we can just repoint that table, change all the pointers pointing at it and we are good to go. The only tricky part is when you want to clean up the ROM of unused
+palettes. The algorithm is to loop through all the OWs in all tables and create a set of the IDs of their palettes. Then loop through the palettes in the ROM and delete those that aren't in the set. The only catch is that all the ROMs have som palettes that no OW is using them, but they are still ingame. Again to be on the safe side, we just won't be touching the first original palettes of the ROM. Well then we need a way to know how many these palettes are. We can't count them since they don't have any distinct change from the others. I think that this time we can't avoid the hard-coding of information any more. But we have to find something that can work on vanilla, custom and multilingual ROMs. The answer for the time lies in address 0xA8, the word before BPRE|AXVE|BPEE etc. This word in any ROM from any language is either FIRE|LEAF|RUBY|SAPP|EMER, even in multilingual ROMs. So for now based on these words I will hard-code the needed information. 
 
-At this point OWM can find the `Table 0` for <i>any</i> ROM, from there it can determine if a Table needs to be repointed and repoint it safely and also edit the OWs. I haven't touched the palettes at all, since we do the exact same procedure as with OWs. We find the pointers that point to the Palette Table and if the Table can be repointed (has no room for more palettes) then it repoints it. By implementing these our editor can open, view and edit the OWs of any ROM. There is one last section I'd like to write about OWM but also for anyone who would like to create a tool that doesn't work with an `INI` file.
+| ROM | Original Palettes |
+| --- | --- |
+| FIRE / LEAF | 18 |
+| RUBY / SAPP | 27 |
+| EMER | 35 |
+
+
+### Sum Up
+At this point OWM can find the `Table 0` for <i>any</i> ROM, from there it can determine if a Table needs to be repointed and repoint it safely and also edit the OWs(and their palettes). By implementing these our editor can open, view and edit the OWs of any ROM. There is one last section I'd like to write about OWM but also for anyone who would like to create a tool that doesn't work with an `INI` file.
 
 # Performance and Free Space
 In this section I'll write down some of my thoughts on writing a tool that doesn't work with an `INI` file. When writing such a tool it boils down to the same old problem: the Space-Time tradeoff. In my case where I'm dealing with very specific structures I can find all offsets needed simply by searching for pointers that point to such structs. And that's the first requirement for making such an INI-less program. But doing this has a very annoying side effect that I hadn't talked about until now. It takes time. Searching for these offsets is both easy to write and definitely easier than reading from a text file. But it requires 2 seconds each time someone opens his ROM to find the same things it found the last 10 times. But the biggest issue here when evaluating performance is the Free Space.
@@ -186,6 +196,9 @@ If you add lets say an [32x32] with 18 frames(and all of them have 0xFFs) and th
 
 ### Make a backup here and there
 Although I've put a lot of thought and time in this there is always the possibility of something going wrong.
+
+### Profile names
+For now when you load your ROM owm will check the first three letters in 0xAC and will use these to load profiles. We don't want Emerald profiles to appear for Fire Red. But its kind of strict at the time. Currently you can't edit the name of the `Profiles` so you'll have to remember that BPRE0 corresponds to this hack BPEE2 to that etc. But it's in my to do list to improve this one.
 
 # Conclusion
 Firstly thank you very much for using OWM as well as reading through all this. The reason I've written it is because I'd like more members of the community to be able to contribute to the tools we are all using. And to do that you don't always have to know programming. I hope that now the reader has a very good sense of how OWM works and anyone who would like to make a suggestion could now offer a more insightful point.
