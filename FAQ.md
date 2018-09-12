@@ -9,8 +9,11 @@ Sprite table = &H[Insert Pointer Address here]
 Palette table = &H[Insert Palette Table here]
 [/BPRE]
 
-### How to select the offsets where data gets repointed?
-OWM will start writing the data for all its tables starting from the 'Free Space Start' in the ini and onwards (of course if there is data there it will write when it finds free space from there on). This means that you can change the value of that option and it will reload the data to the address you give.
+### How doy I use OWs 240 and up in RSE
+Take a look [here](https://www.pokecommunity.com/showthread.php?p=7561732#post7561732) down at `Part 2.5: Dealing with Dynamic OverWorlds`
+
+### Since OWM converts the palette of the image to 16 colors, how does it know what is the background color?
+It uses the first top left pixel's color as the background color   
 
 ### Isn't it too wasteful, from free space perspective, to repoint all these tables?
 No, the data just is just moved to another place. This means that the original data gets whipped out (replaced with 0xFF) and can be normally used.
@@ -23,5 +26,7 @@ No, the data just is just moved to another place. This means that the original d
 3) Some OWs didn't have walking sprites (like players mom or Gym leaders in Fire Red) but had 9 frames. Thats because frames 3-8 were the same as 0-2. But, the problem with that is that those OWs had frames data only for the first 3 frames. This means that you cant actually insert 9 frames but 3, since the walking frames were the same with the first three. To deal with this when OWM repoints the original table it adds the data of those frames in those OWs so you can normally insert as many frames as it actually has.
 
 ### Why isn't my vanilla ROM loading with OWM?
-If noticed this happening with Ruby and Fire Red because they have two versions. Fire Red has Squirrels and 1.1 and Ruby its own (for some reason). The issue with that is that animation pointers are pointing to different addresses between the two ROMs. When I was making OWM I was mainly using Squirrels and the offsets I put for Fire Red were for this one. But you can open your ROM with 'Open and Analyze' and it will both find the offsets and create the templates for your ROM.
+Open it with `Open and Analyze`. It will create a `Profile` for that ROM.
 
+### Is there anything that isn't really working?
+For Ruby/Sapphire OWM finds that the ROM has 218 OWs. But at the end of the `OW Data Pointers` there are more pointers pointing to struct that kind of resembles the `OW Data` but are different. I haven't touched them and just imported OWs up to 255 for these ROMs. 
