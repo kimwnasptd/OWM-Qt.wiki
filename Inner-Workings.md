@@ -8,7 +8,7 @@ Before continuing I'll write down some of the slang I'll be using so that everyo
 | --- | --- | --- | --- |
 | OW Tables Pointers Table | Table 0 | Pointers to OW Data Pointers Tables | 4  bytes |
 | OW Data Pointers Table   | Table 1 | Pointers to OW Data                 | 4  bytes |
-| OW Data Table            | Table 2 | OW Data (inside is Frames-Pointer Pointer)  | 36 bytes |
+| OW Data Table            | Table 2 | OW Data (inside is Frames-Pointers Pointer)  | 36 bytes |
 | OW Frames Pointers Table | Table 3 | Pointers to the Frames' Data        | 8  bytes |
 
 
