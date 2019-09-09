@@ -91,7 +91,7 @@ One way we could solve this is with our database idea. For every key(ROM) we wil
 
 # Summing it up towards an Implementation
 
-This time I'll start dealing with the issues in a reversed order. To deal with the OW Table Address I chose the INI way and for the Animation Pointers I created the `Templates`, the files under the `Files/` directory. Truth is that there is no good reason why I treated them differently rather than putting the info from the templates to the INI. It works non the less but it's kind of bad design. So we have our database mechanism, now we need the key and a function to add entries. 
+This time I'll start dealing with the issues in a reversed order. To deal with the OW Table Address I chose the INI way and for the Animation Pointers I created the `Templates`, the files under the `Files/` directory.
 
 ### Key
 For each ROM in the end I chose as a key the info on 0xAC. Reason being that it is really simple and elegant. In case of ROMs with different versions then we will have two different `Profiles`, one for each. If you try to load your ROM with an incompatible profile then it just won't load any table. It also won't touch anything.
